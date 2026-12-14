@@ -1,0 +1,76 @@
+//| mill-version: 1.4.1
+//| mvnDeps: ["com.goyeau::mill-scalafix_mill1:0.6.2"]
+package build
+
+import mill.*, scalalib.*
+import mill.scalalib.scalafmt.ScalafmtModule
+
+import com.goyeau.mill.scalafix.ScalafixModule
+
+// See style.md for the compiler, lint and formatting conventions.
+trait Linted extends ScalaModule with ScalafixModule with ScalafmtModule {
+  def scalaVersion = "3.9.0"
+  def scalacOptions = Seq(
+    "-Werror",
+    "-deprecation",
+    "-feature",
+    "-Wall",
+    // Names, levels and terms define toString for diagnostics.
+    "-Wconf:msg=interpolation uses toString:s",
+    "-Yexplicit-nulls",
+    "-language:strictEquality",
+    // Mill may build the jar with a newer JDK.
+    "-java-output-version",
+    "21"
+  )
+
+  /** Apply Scalafix edits before formatting the resulting sources. */
+  def lint() = Task.Command {
+    fix()()
+    reformat()()
+  }
+
+  /** Fail if `lint` would change any source file. */
+  def lintCheck() = Task.Command {
+    fix("--check")()
+    checkFormat()()
+  }
+}
+
+trait ScaleanModule extends Linted {
+  trait Tests extends ScalaTests with TestModule.Munit with Linted {
+    def mvnDeps = Seq(mvn"org.scalameta::munit:1.3.6")
+  }
+
+  trait ExportTests extends Tests {
+    // Edits to the bundled exports should rerun both the CLI and conformance tests.
+    def testFiles = Task.Source(mill.api.BuildCtx.workspaceRoot / "tests")
+    def forkEnv = Task { super.forkEnv() ++ Map("SCALEAN_TESTS" -> testFiles().path.toString) }
+  }
+}
+
+// Keep the kernel independent of the reader and CLI.
+object kernel extends ScaleanModule {
+  object test extends Tests
+}
+
+object reader extends ScaleanModule {
+  def moduleDeps = Seq(kernel)
+
+  object test extends Tests
+}
+
+object cli extends ScaleanModule {
+  def moduleDeps = Seq(kernel, reader)
+
+  // A worker retains its caches for the duration of a proof. Large proofs can run concurrently.
+  def forkArgs = Seq("-XX:+UseParallelGC", "-XX:MaxRAMPercentage=75")
+
+  object test extends ExportTests
+}
+
+object conformance extends ScaleanModule {
+  def moduleDeps = Seq(cli)
+
+  object test extends ExportTests
+}

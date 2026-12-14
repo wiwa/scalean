@@ -1,0 +1,19 @@
+# Build output and tool state
+out/
+.bsp/
+.metals/
+.mcp.json
+
+# Editors and OS
+.vscode/
+.idea/
+*.iml
+*.swp
+.DS_Store
+
+# Local files and secrets
+_t/
+*.local.md
+**/settings.local.json
+.env
+.env.*

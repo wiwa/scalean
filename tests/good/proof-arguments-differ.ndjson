@@ -1,0 +1,42 @@
+{"meta": {"exporter": {"name": "scratch", "version": "0"}, "format": {"version": "3.1.0"}, "lean": {"githash": "", "version": "4.36.0"}}}
+{"in": 1, "str": {"pre": 0, "str": "A"}}
+{"succ": 0, "il": 1}
+{"sort": 1, "ie": 0}
+{"axiom": {"name": 1, "levelParams": [], "type": 0, "isUnsafe": false}}
+{"in": 2, "str": {"pre": 0, "str": "P"}}
+{"sort": 0, "ie": 1}
+{"axiom": {"name": 2, "levelParams": [], "type": 1, "isUnsafe": false}}
+{"in": 3, "str": {"pre": 0, "str": "h1"}}
+{"const": {"name": 2, "us": []}, "ie": 2}
+{"axiom": {"name": 3, "levelParams": [], "type": 2, "isUnsafe": false}}
+{"in": 4, "str": {"pre": 0, "str": "h2"}}
+{"axiom": {"name": 4, "levelParams": [], "type": 2, "isUnsafe": false}}
+{"in": 5, "str": {"pre": 0, "str": "a"}}
+{"const": {"name": 1, "us": []}, "ie": 3}
+{"axiom": {"name": 5, "levelParams": [], "type": 3, "isUnsafe": false}}
+{"in": 6, "str": {"pre": 0, "str": "b"}}
+{"axiom": {"name": 6, "levelParams": [], "type": 3, "isUnsafe": false}}
+{"in": 7, "str": {"pre": 0, "str": "g"}}
+{"in": 11, "str": {"pre": 0, "str": "x"}}
+{"forallE": {"name": 11, "type": 2, "body": 3, "binderInfo": "default"}, "ie": 4}
+{"forallE": {"name": 11, "type": 3, "body": 4, "binderInfo": "default"}, "ie": 5}
+{"axiom": {"name": 7, "levelParams": [], "type": 5, "isUnsafe": false}}
+{"in": 8, "str": {"pre": 0, "str": "I"}}
+{"forallE": {"name": 11, "type": 3, "body": 1, "binderInfo": "default"}, "ie": 6}
+{"axiom": {"name": 8, "levelParams": [], "type": 6, "isUnsafe": false}}
+{"const": {"name": 7, "us": []}, "ie": 7}
+{"const": {"name": 5, "us": []}, "ie": 8}
+{"const": {"name": 3, "us": []}, "ie": 9}
+{"const": {"name": 4, "us": []}, "ie": 10}
+{"const": {"name": 6, "us": []}, "ie": 11}
+{"app": {"fn": 7, "arg": 8}, "ie": 12}
+{"app": {"fn": 12, "arg": 9}, "ie": 13}
+{"app": {"fn": 12, "arg": 10}, "ie": 14}
+{"const": {"name": 8, "us": []}, "ie": 15}
+{"app": {"fn": 15, "arg": 13}, "ie": 16}
+{"in": 9, "str": {"pre": 0, "str": "i"}}
+{"axiom": {"name": 9, "levelParams": [], "type": 16, "isUnsafe": false}}
+{"app": {"fn": 15, "arg": 14}, "ie": 17}
+{"const": {"name": 9, "us": []}, "ie": 18}
+{"in": 10, "str": {"pre": 0, "str": "t"}}
+{"thm":{"all":[10],"levelParams":[],"name":10,"type":17,"value":18}}
