@@ -1,4 +1,4 @@
-# How scalean checks an export
+# How serit checks an export
 
 `Env.add` checks a stream of declarations and returns an extended environment or the first error in input order.
 A verdict on a file also depends on the reader decoding the declarations faithfully and the CLI reporting the result correctly.
@@ -12,7 +12,7 @@ It imposes no restriction on which axioms an export can declare.
 For instance, an export can declare `sorryAx` and use it to prove a theorem.
 
 Arithmetic introduces a separate assumption.
-For operations such as `Nat.add`, [Literals](kernel/src/scalean/kernel/Literals.scala) checks the signature and computes on literals using Scala's `BigInt`.
+For operations such as `Nat.add`, [Literals](kernel/src/serit/kernel/Literals.scala) checks the signature and computes on literals using Scala's `BigInt`.
 The kernel assumes the operation's body agrees with this computation.
 
 Consider an export that defines `Nat.add : Nat → Nat → Nat` to return zero.
@@ -30,7 +30,7 @@ The `kernel` module depends only on the Scala and Java standard libraries.
 Its public API exposes the data types, `KernelError`, and the operations on `Env`.
 Only `Env.empty` and `Env.add` construct environments.
 The implementation relies on Scala visibility to limit accidental misuse.
-Any Scala source can declare `package scalean.kernel` and access definitions marked `private[kernel]`.
+Any Scala source can declare `package serit.kernel` and access definitions marked `private[kernel]`.
 
 ## Reading an export
 
@@ -45,12 +45,12 @@ The kernel compares terms up to binder names.
 It also ignores the `nondep` hint on `let` expressions.
 Expression metadata (`mdata`) is harder to discard.
 Lean looks through it when inferring a type, yet a constructor whose result type is wrapped in metadata can fail an inductive check.
-scalean declines files containing `mdata` records.
+serit declines files containing `mdata` records.
 [Lean's exporter](https://github.com/leanprover/lean4/blob/v4.36.0/src/LeanExport/Basic.lean) strips metadata and clears `nondep` by default.
 With `--export-mdata`, both can affect [structural comparison](https://github.com/leanprover/lean4/blob/v4.36.0/src/kernel/expr_eq_fn.cpp).
 
 Following [Lean's replay procedure](https://github.com/leanprover/lean4/blob/v4.36.0/src/Lean/Replay.lean),
-[ExportReader.isUnsafe](reader/src/scalean/reader/ExportReader.scala) skips unsafe and partial definitions, unsafe axioms and unsafe opaque constants.
+[ExportReader.isUnsafe](reader/src/serit/reader/ExportReader.scala) skips unsafe and partial definitions, unsafe axioms and unsafe opaque constants.
 Theorems and quotient records have no safety flag.
 In an inductive block, a single safe type triggers checking of the whole block.
 If all types are unsafe, the reader skips the block only if all its constructors and recursors are unsafe too.
@@ -64,9 +64,9 @@ A worker can check `h` while another is still checking `P`.
 The worker checking `h` sees `P` exactly as the file declares it.
 The worker checking `P` sees neither declaration.
 
-[Stated](kernel/src/scalean/kernel/Stated.scala) holds these immutable snapshots.
+[Stated](kernel/src/serit/kernel/Stated.scala) holds these immutable snapshots.
 `Stated.declare` rejects duplicate names.
-[Env.add](kernel/src/scalean/kernel/Env.scala) checks each declaration against the snapshot **before** it was added.
+[Env.add](kernel/src/serit/kernel/Env.scala) checks each declaration against the snapshot **before** it was added.
 A definition therefore cannot assume itself.
 The kernel owns the worker queue because deciding when to return an `Env` is part of checking.
 
@@ -88,19 +88,19 @@ Finding one changes a rejection into a decline.
 For example, a later `Quot` supplies `Quot.lift` even if the file has no separate `Quot.lift` record.
 
 The caller may already have added that declaration to its snapshot.
-If the name is missing there, the caller uses [Decl.supplies](kernel/src/scalean/kernel/Decl.scala) to search the remaining declarations up to the first input error.
+If the name is missing there, the caller uses [Decl.supplies](kernel/src/serit/kernel/Decl.scala) to search the remaining declarations up to the first input error.
 The search includes a block that failed to enter the snapshot, for example one that supplies the missing `x` but repeats another name.
 Otherwise the verdict could depend on how far the caller had read when the worker finished.
 
 ### Generated constants
 
 An inductive record includes types, constructors, recursors, counts and flags.
-[Inductive.constants](kernel/src/scalean/kernel/Inductive.scala) checks the type and constructor signatures and generates the recursors and derived fields.
-[Decls.generatedAsStated](kernel/src/scalean/kernel/Decls.scala) compares the two sets of constants by name.
+[Inductive.constants](kernel/src/serit/kernel/Inductive.scala) checks the type and constructor signatures and generates the recursors and derived fields.
+[Decls.generatedAsStated](kernel/src/serit/kernel/Decls.scala) compares the two sets of constants by name.
 A missing, extra or different constant fails the check.
 The comparison is structural, so the generated terms must even simplify universe expressions the way Lean does.
 
-For a nested occurrence such as a field `List Tree` in `Tree`, [Nested](kernel/src/scalean/kernel/Nested.scala) makes an auxiliary copy of `List` specialised to `Tree`.
+For a nested occurrence such as a field `List Tree` in `Tree`, [Nested](kernel/src/serit/kernel/Nested.scala) makes an auxiliary copy of `List` specialised to `Tree`.
 The two types can then be checked as a mutual inductive declaration.
 To prevent accidental references to temporary constants, the kernel rejects references under `_nested` in type and constructor signatures.
 It skips existing type names when choosing an auxiliary name such as `_nested.List_1`.
@@ -112,7 +112,7 @@ With the whole block in scope, `Inductive.requireSound` type-checks each generat
 For each computation rule it checks a recursor application to the corresponding constructor, reduces the application, and checks that the result has the same type.
 
 Quotients have a different input format.
-The first quotient record triggers [Quot.declare](kernel/src/scalean/kernel/Quot.scala) on the calling thread.
+The first quotient record triggers [Quot.declare](kernel/src/serit/kernel/Quot.scala) on the calling thread.
 It checks the shape of `Eq`, generates `Quot`, `Quot.mk`, `Quot.lift` and `Quot.ind`, and checks their types.
 Each supplied record must match its generated constant.
 `Stated` keeps a separate set of names seen in quotient records so it can [reject duplicates](tests/bad/quot-duplicate.ndjson).
@@ -123,7 +123,7 @@ Only constants with the corresponding `QuotKind` have quotient reduction rules.
 ## Terms and universes
 
 Lean terms share subterms. If each node of a chain uses its child twice, printing the entire tree doubles the output at every step.
-[Expr](kernel/src/scalean/kernel/Expr.scala) uses object identity to recognise repeated subterms during traversal.
+[Expr](kernel/src/serit/kernel/Expr.scala) uses object identity to recognise repeated subterms during traversal.
 Substitution also accounts for binder depth, since the same de Bruijn index can refer to different binders at different depths.
 Structural comparison remembers pairs of nodes so that even two independently built copies of a shared graph can be compared efficiently.
 For small terms, substitution and comparison can finish before allocating a table.
@@ -141,7 +141,7 @@ A `let` substitutes its value immediately.
 Multiple uses share the same term, though the checker can visit that value more than once.
 
 A universe level denotes a function from assignments of its parameters to natural numbers.
-[Level](kernel/src/scalean/kernel/Level.scala) decides `a ≤ b` for all assignments.
+[Level](kernel/src/serit/kernel/Level.scala) decides `a ≤ b` for all assignments.
 The expression `imax u v` is zero if `v = 0`, and `max u v` otherwise.
 When a parameter prevents that decision, the algorithm splits into the cases where it is zero and where it is positive.
 Each branch eventually compares maxima of constants and terms of the form `parameter + offset`.
@@ -149,7 +149,7 @@ The worst case is exponential in the number of parameters that require a split.
 
 ## Type checking and reduction
 
-[Infer](kernel/src/scalean/kernel/Infer.scala), [Reduce](kernel/src/scalean/kernel/Reduce.scala) and [DefEq](kernel/src/scalean/kernel/DefEq.scala) are mutually recursive.
+[Infer](kernel/src/serit/kernel/Infer.scala), [Reduce](kernel/src/serit/kernel/Reduce.scala) and [DefEq](kernel/src/serit/kernel/DefEq.scala) are mutually recursive.
 For example, checking an application may require reducing the function's type to expose a binder.
 The checker then compares the argument's type with the binder's domain by definitional equality.
 That comparison may itself require type inference to recognise proofs.
@@ -171,7 +171,7 @@ For example, a recursor may have too few arguments to reduce.
 `Checked` is an opaque subtype of `Expr`.
 It represents a term that is well typed in the current environment under its free-variable hypotheses and has no loose bound variables.
 `whnf`, `isDefEq` and `typeOf` require this guarantee.
-[Checked.scala](kernel/src/scalean/kernel/Checked.scala) lists the ways a term can acquire it.
+[Checked.scala](kernel/src/serit/kernel/Checked.scala) lists the ways a term can acquire it.
 For example, Scala checks that each argument passed to `Checked.applied` is a `Checked` term.
 The caller still has to establish that each argument fits the corresponding domain of the function.
 
@@ -195,15 +195,15 @@ If all the other comparisons succeed, equality of the preceding arguments makes 
 This reasoning also covers the shortcut that compares the remaining arguments in reverse order.
 
 The typing precondition matters even for terms built inside the kernel.
-One [literal test](kernel/test/src/scalean/kernel/LiteralsSuite.scala) compares `"a"` with `String.ofList [Char.ofNat h]`.
+One [literal test](kernel/test/src/serit/kernel/LiteralsSuite.scala) compares `"a"` with `String.ofList [Char.ofNat h]`.
 In this test `h : P` proves a proposition and `Char.ofNat` has type `P → Char`.
 Expanding the literal would introduce the ill-typed term `Char.ofNat 97`.
-The [proof argument shortcut](kernel/test/src/scalean/kernel/ProofArgsSuite.scala) could then skip the comparison of `97` with `h`.
+The [proof argument shortcut](kernel/test/src/serit/kernel/ProofArgsSuite.scala) could then skip the comparison of `97` with `h`.
 The kernel checks the signature of `Char.ofNat` before expansion and declines in this case.
 
 ### Names with special rules
 
-[Literals.asks](kernel/src/scalean/kernel/Literals.scala) specifies the declarations required for each literal rule.
+[Literals.asks](kernel/src/serit/kernel/Literals.scala) specifies the declarations required for each literal rule.
 
 - `Nat` must be an inductive type in `Type` with constructors `Nat.zero : Nat` and `Nat.succ : Nat → Nat`.
   Without this check, a function named `Nat.succ` that always returns zero would make `Nat.succ 4` reduce to both `5` and `0`.
@@ -221,7 +221,7 @@ A [regression file](tests/bad/recursor-through-optparam.ndjson) gives `optParam`
 
 ### Caches
 
-Each call to [Checker.run](kernel/src/scalean/kernel/Checker.scala) allocates a `Memo` for one declaration or one generated constant.
+Each call to [Checker.run](kernel/src/serit/kernel/Checker.scala) allocates a `Memo` for one declaration or one generated constant.
 It holds the free-variable counter and the caches for the judgements.
 The workers share immutable terms, constants and snapshots.
 A temporary extension shares its memo with the original environment.
@@ -243,7 +243,7 @@ Each row isolates one rule.
 Other checks can decide a file first.
 For instance, con-leche normally ignores the declaration of `sorryAx` but rejects proofs that use it.
 
-| Input | Lean 4.36 | con-leche | scalean |
+| Input | Lean 4.36 | con-leche | serit |
 |---|---|---|---|
 | Version outside `3.1.x` | Skips the header | Skips the version | Declines |
 | Unknown declaration tag | Rejects | Stops with an error | Declines |
@@ -264,11 +264,11 @@ Lean exports a natural number literal as a decimal string in `natVal`, which the
 
 The two `Tree` tests declare an axiom with the name of a temporary
 [constructor](tests/bad/nested-aux-ctor-name-taken.ndjson) or [recursor](tests/bad/nested-aux-rec-name-taken.ndjson).
-scalean sees the axiom first and rejects the duplicate name while checking `Tree`.
+serit sees the axiom first and rejects the duplicate name while checking `Tree`.
 [Lean's replay](https://github.com/leanprover/lean4/blob/v4.36.0/src/Lean/Replay.lean#L176-L189) visits `Tree.node` first in both files, so it checks the dependency `Tree` before the axiom.
 The temporary names are gone by the time Lean adds the axiom.
 Replaying the axiom first makes Lean reject both files.
-Moving it to the end of the file makes scalean accept both.
+Moving it to the end of the file makes serit accept both.
 
 The universe example follows from `max u (imax u v) = max u v`.
 For `v = 0` both sides equal `u`.
@@ -282,7 +282,7 @@ Treat an unexplained difference as a bug.
 
 Reject an invalid declaration or malformed input.
 A missing constant used by a term counts as an error, including a constant needed to expand a literal.
-If a later declaration supplies the name, scalean [declines the forward reference](#forward-references).
+If a later declaration supplies the name, serit [declines the forward reference](#forward-references).
 
 Decline an unsupported format or construct, an unmet prelude requirement for a shortcut, or a check that exhausts the stack.
 For exports made with the default settings and Lean's standard prelude in a supported version, only resource exhaustion should prevent a verdict.
@@ -301,13 +301,13 @@ Flag potential upstream bugs with a reproducing example when possible.
 ## Resource limits
 
 The kernel rejects number literals larger than 128 MiB in binary and checks arithmetic results against the same limit.
-[Literals](kernel/src/scalean/kernel/Literals.scala) also bounds exponents and left shifts of nonzero numbers by `2³² − 1`.
+[Literals](kernel/src/serit/kernel/Literals.scala) also bounds exponents and left shifts of nonzero numbers by `2³² − 1`.
 Exceeding a bound gives `KernelError.TooLarge`.
 
 Before computing `2^n`, all three checkers estimate the space needed by multiplying the size of the base by `n`.
 On a 64-bit machine, [Lean](https://github.com/leanprover/lean4/blob/v4.36.0/src/runtime/object.cpp#L1671-L1675)
 and [con-leche](https://github.com/leanprover/con-leche/blob/ac26ce1b1888592fb5677145bd033836deb19835/ConLeche/Cached/StateC.lean#L145-L155) count eight bytes for `2`.
-scalean counts one byte.
+serit counts one byte.
 At `n = 16,777,217`, the eight-byte estimate exceeds 128 MiB, although the result takes just over 2 MiB.
 This accounts for the last row of the table.
 
@@ -319,7 +319,7 @@ The caller may need it for quotient checks.
 Stack exhaustion during recursive checking or parsing produces a decline.
 The depth at which that happens varies as the JVM compiles methods.
 Input order fixes which failure takes precedence, but a term near the stack limit can finish on one run and exceed the limit on another.
-In a test with a term nested a million levels deep, scalean accepted, con-leche stopped with an internal error, and Lean was still running after 120 seconds.
+In a test with a term nested a million levels deep, serit accepted, con-leche stopped with an internal error, and Lean was still running after 120 seconds.
 That experiment established no exact depth limit.
 
 ### Measurements behind the design

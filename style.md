@@ -1,8 +1,8 @@
 # Scala style
 
 A reviewer should be able to open a kernel rule, identify its assumptions and compare it with the corresponding rule in Lean.
-For example, the equation beside [Reduce.reduceRecursor](kernel/src/scalean/kernel/Reduce.scala) shows which arguments survive reduction.
-Compare it with the rules that [Inductive](kernel/src/scalean/kernel/Inductive.scala) generates.
+For example, the equation beside [Reduce.reduceRecursor](kernel/src/serit/kernel/Reduce.scala) shows which arguments survive reduction.
+Compare it with the rules that [Inductive](kernel/src/serit/kernel/Inductive.scala) generates.
 
 When guidelines conflict, preserve the conditions for accepting a declaration first.
 Of the implementations that meet those conditions, prefer the one that is easiest to audit and change.
@@ -42,7 +42,7 @@ Use the top level for shared vocabulary such as `Check`, `fresh` and `constant`.
 
 Expose the kernel's data types, `Env` and `KernelError` to callers.
 Write explicit result types on public methods.
-Keep the judgements and their intermediate state inside `scalean.kernel`.
+Keep the judgements and their intermediate state inside `serit.kernel`.
 When a file grows to several hundred lines, look for a second subject that deserves its own file.
 Within a function, a comment marking a new phase often suggests a helper with a meaningful name.
 
@@ -152,7 +152,7 @@ Names, levels and terms define `toString` for use in diagnostics.
 [Scalafix](.scalafix.conf) disallows `null`, `return`, `throw`, `asInstanceOf`, XML literals and `finalize`.
 A local exception needs `// scalafix:ok` and a reason.
 For example, a test iterator can throw to simulate an I/O failure.
-Scalafix groups Java, Scala, other and scalean imports in that order and removes redundant syntax.
+Scalafix groups Java, Scala, other and serit imports in that order and removes redundant syntax.
 Unused imports already fail compilation.
 
 [Scalafmt](.scalafmt.conf) uses Scala 3 indentation syntax, a 100-column limit and `end` markers for definitions of at least 15 lines.

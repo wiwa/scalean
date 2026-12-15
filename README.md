@@ -1,6 +1,6 @@
-# scalean
+# serit
 
-scalean is an experimental Lean 4 kernel written in Scala 3.
+serit is an experimental Lean 4 kernel written in Scala 3.
 It checks declarations in the newline-delimited JSON files that Lean 4.36 exports (format 3.1).
 
 AI Usage: currently 99% AI-generated.
@@ -8,13 +8,13 @@ Claude contributed to the original implementation and Codex to revisions of the 
 
 ## What acceptance means
 
-scalean checks proofs against the axioms in the export.
+serit checks proofs against the axioms in the export.
 It checks the type of each axiom and takes the axiom itself on trust.
 If the export declares `sorryAx`, a proof containing `sorry` can pass.
 
 The kernel also assumes Lean's standard definitions of arithmetic on `Nat`.
 For example, it can compute `Nat.add 2 3` as `5` after checking the type of `Nat.add`.
-If the export defines addition differently, scalean can accept a proof of `False` even without axioms.
+If the export defines addition differently, serit can accept a proof of `False` even without axioms.
 
 The reader skips unsafe and partial declarations.
 A checked declaration that depends on a skipped constant will fail because the constant is missing.
@@ -30,14 +30,14 @@ Lean 4.36.0 includes `leanexport`.
 ./mill cli.assembly
 elan toolchain install leanprover/lean4:v4.36.0
 
-cat > ScaleanExample.lean <<'EOF'
-theorem scaleanExample (p : Prop) : p → p := fun hp => hp
+cat > SeritExample.lean <<'EOF'
+theorem seritExample (p : Prop) : p → p := fun hp => hp
 EOF
 
-elan run leanprover/lean4:v4.36.0 lean -o ScaleanExample.olean ScaleanExample.lean
+elan run leanprover/lean4:v4.36.0 lean -o SeritExample.olean SeritExample.lean
 LEAN_PATH="$PWD" elan run leanprover/lean4:v4.36.0 leanexport \
-  ScaleanExample -- scaleanExample > ScaleanExample.ndjson
-out/cli/assembly.dest/out.jar ScaleanExample.ndjson
+  SeritExample -- seritExample > SeritExample.ndjson
+out/cli/assembly.dest/out.jar SeritExample.ndjson
 ```
 
 The last command exits with status 0 and prints nothing.
@@ -60,10 +60,10 @@ out/cli/assembly.dest/out.jar [-j <threads>] <export-file>
 | 66 | The input file is missing, unreadable or a directory. |
 | 70 | Internal checker error. |
 
-For a rejection or decline, scalean prints the reason to standard error.
-Only codes 0, 1 and 2 from scalean carry a verdict.
-The JVM can also exit with code 1 before scalean starts, for example if it cannot parse `JAVA_OPTS`.
-In that case it prints a startup error without the `scalean: reject:` prefix.
+For a rejection or decline, serit prints the reason to standard error.
+Only codes 0, 1 and 2 from serit carry a verdict.
+The JVM can also exit with code 1 before serit starts, for example if it cannot parse `JAVA_OPTS`.
+In that case it prints a startup error without the `serit: reject:` prefix.
 
 `-j` sets the number of workers checking declarations and must be positive.
 It defaults to the number of processors available to the JVM.
@@ -89,12 +89,12 @@ The conformance runner starts a fresh checker process for each `.ndjson` file un
 It expects acceptance under `good/` and rejection under `bad/`.
 Use `--strict` for the bundled regressions and in CI.
 In strict mode, at least one file must match and every selected file must produce the expected verdict.
-The runner asks scalean to print its verdict and checks it against the exit code.
-The runner reports `NoVerdict` if the JVM exits before scalean finishes the check.
+The runner asks serit to print its verdict and checks it against the exit code.
+The runner reports `NoVerdict` if the JVM exits before serit finishes the check.
 
 On three bundled files [Lean 4.36 gives a different verdict](design.md#differences-from-lean).
 
-In December 2026, scalean accepted all 140 positive cases and rejected all 98 negative cases in the [Lean Kernel Arena](https://arena.lean-lang.org/) small test bundle.
+In December 2026, serit accepted all 140 positive cases and rejected all 98 negative cases in the [Lean Kernel Arena](https://arena.lean-lang.org/) small test bundle.
 The checker also accepted Lean 4.36 exports of `Init`, `Std` and Mathlib.
 The Mathlib run used four checking threads and `JAVA_OPTS=-Xmx8g`.
 
@@ -111,10 +111,10 @@ The runner reports declines, crashes, timeouts and empty selections even when it
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `SCALEAN_TEST_TIMEOUT` | Seconds per file | 120 |
-| `SCALEAN_TEST_WORKERS` | Files checked at once | 2 |
-| `SCALEAN_JAVA_OPTS` | JVM options per process | `-XX:+UseParallelGC -XX:MaxRAMPercentage=40` |
-| `SCALEAN_OPTS` | Extra checker options, such as `-j 4` | None |
+| `SERIT_TEST_TIMEOUT` | Seconds per file | 120 |
+| `SERIT_TEST_WORKERS` | Files checked at once | 2 |
+| `SERIT_JAVA_OPTS` | JVM options per process | `-XX:+UseParallelGC -XX:MaxRAMPercentage=40` |
+| `SERIT_OPTS` | Extra checker options, such as `-j 4` | None |
 
 ## License
 

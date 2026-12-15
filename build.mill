@@ -37,7 +37,7 @@ trait Linted extends ScalaModule with ScalafixModule with ScalafmtModule {
   }
 }
 
-trait ScaleanModule extends Linted {
+trait SeritModule extends Linted {
   trait Tests extends ScalaTests with TestModule.Munit with Linted {
     def mvnDeps = Seq(mvn"org.scalameta::munit:1.3.6")
   }
@@ -45,22 +45,22 @@ trait ScaleanModule extends Linted {
   trait ExportTests extends Tests {
     // Edits to the bundled exports should rerun both the CLI and conformance tests.
     def testFiles = Task.Source(mill.api.BuildCtx.workspaceRoot / "tests")
-    def forkEnv = Task { super.forkEnv() ++ Map("SCALEAN_TESTS" -> testFiles().path.toString) }
+    def forkEnv = Task { super.forkEnv() ++ Map("SERIT_TESTS" -> testFiles().path.toString) }
   }
 }
 
 // Keep the kernel independent of the reader and CLI.
-object kernel extends ScaleanModule {
+object kernel extends SeritModule {
   object test extends Tests
 }
 
-object reader extends ScaleanModule {
+object reader extends SeritModule {
   def moduleDeps = Seq(kernel)
 
   object test extends Tests
 }
 
-object cli extends ScaleanModule {
+object cli extends SeritModule {
   def moduleDeps = Seq(kernel, reader)
 
   // A worker retains its caches for the duration of a proof. Large proofs can run concurrently.
@@ -69,7 +69,7 @@ object cli extends ScaleanModule {
   object test extends ExportTests
 }
 
-object conformance extends ScaleanModule {
+object conformance extends SeritModule {
   def moduleDeps = Seq(cli)
 
   object test extends ExportTests
